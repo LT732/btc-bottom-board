@@ -141,6 +141,11 @@
       <div class="pill"><span class="k">BTC</span><strong class="mono" id="hdrPrice">-</strong></div>
       <div class="pill"><span class="k">US10Y</span><strong class="mono" id="hdr10y">-</strong></div>
       <div class="pill"><span class="k">DXY</span><strong class="mono" id="hdrDxy">-</strong></div>
+      <div class="pill" id="pillEtf" title="U.S. Spot Bitcoin ETF Net Flow">
+        <span class="k">ETF 1D</span><strong class="mono" id="hdrEtf1d">-</strong>
+        <span style="color:var(--border);">|</span>
+        <span class="k">7D</span><strong class="mono" id="hdrEtf7d">-</strong>
+      </div>
       <div class="pill"><span class="k">Coverage</span><strong class="mono" id="hdrCov">-</strong></div>
       <label class="btn" style="cursor:pointer;">
         Load JSON <input type="file" id="jsonFile" accept=".json" style="display:none" />
@@ -453,6 +458,26 @@ function renderAll() {
   document.getElementById("hdrPrice").textContent = fmtUsd(spot);
   document.getElementById("hdr10y").textContent = rawData.macro?.us10y != null ? rawData.macro.us10y + "%" : "N/A";
   document.getElementById("hdrDxy").textContent = rawData.macro?.dxy != null ? rawData.macro.dxy : "N/A";
+  const fmtEtf = (elId, btcVal) => {
+    const el = document.getElementById(elId);
+    if (btcVal === null || btcVal === undefined) {
+      el.textContent = "N/A";
+      el.style.color = "var(--muted)";
+      return;
+    }
+    const sign = btcVal > 0 ? "+" : "";
+    el.textContent = `${sign}${Math.round(btcVal).toLocaleString("en-US")} BTC`;
+    el.style.color = btcVal > 0 ? "var(--green)" : btcVal < 0 ? "var(--red)" : "var(--muted)";
+  };
+  const etf = rawData.etf_flow || {};
+  fmtEtf("hdrEtf1d", etf.latest_btc);
+  fmtEtf("hdrEtf7d", etf.sum_7d_btc);
+  if (etf.latest_btc != null && spot) {
+    const u1 = ((etf.latest_btc * spot) / 1e6).toFixed(1);
+    const u7 = ((etf.sum_7d_btc * spot) / 1e6).toFixed(1);
+    document.getElementById("pillEtf").title =
+      `Spot ETF Flow (ล่าสุด ${etf.latest_date || "-"}) | 1D: ${u1 >= 0 ? "+" : ""}$${u1}M | 7D: ${u7 >= 0 ? "+" : ""}$${u7}M`;
+  }
   document.getElementById("hdrCov").textContent = `${activeCount}/8 (${activeMax}%)`;
 
   // Gauge
