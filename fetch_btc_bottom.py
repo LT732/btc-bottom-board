@@ -221,15 +221,135 @@ def fetch_derivatives() -> Tuple[Optional[float], Optional[float], str]:
         return None, None, "Unavailable"
 
 
+def _extract_bg_numeric(row: Any) -> Optional[float]:
+    """ดึงค่าตัวเลขหลักจาก JSON ของ BGeometrics โดยไม่พึ่งลำดับคอลัมน์สุดท้าย"""
+    if isinstance(row, list) and row:
+        row = row[-1]
+    if not isinstance(row, dict):
+        return None
+    skip = {"d", "date", "unixts", "timestamp", "t"}
+    for k, v in row.items():
+        if k.lower() not in skip:
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                continue
+    return None
+
+
+def _parse_etf_flow_btc(rows: Any) -> Dict[str, Any]:
+    """คำนวณ Spot ETF Net Flow วันทำการล่าสุด และยอดสะสม 7 วัน (หน่วย BTC)"""
+    out = {"latest_btc": None, "sum_7d_btc": None, "latest_date": None, "source": "Unavailable"}
+    if not isinstance(rows, list) or not rows:
+        return out
+
+    skip_keys = {"d", "date", "unixts", "timestamp", "t", "price", "btcprice", "btc_price"}
+    parsed = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        dt_str = row.get("d") or row.get("date")
+        if not dt_str:
+            continue
+
+        # 1) มองหาคีย์ยอดรวมรายวันก่อน (เช่น etfFlow, netFlow)
+        day_flow = None
+        for k, v in row.items():
+            kl = k.lower()
+            if any(tok in kl for tok in ("etfflow", "etf_flow", "netflow", "net_flow", "flow")) and "usd" not in kl:
+                try:
+                    day_flow = float(v)
+                    break
+                except (TypeError, ValueError):
+                    pass
+
+        # 2) หากไม่มีคีย์ผลรวม ให้บวกยอดรายกองทุน (IBIT, FBTC, GBTC ฯลฯ)
+        if day_flow is None:
+            vals = []
+            for k, v in row.items():
+                kl = k.lower()
+                if kl in skip_keys or "usd" in kl or "total" in kl or "balance" in kl:
+                    continue
+                try:
+                    vals.append(float(v))
+                except (TypeError, ValueError):
+                    pass
+            if vals:
+                day_flow = sum(vals)
+
+        if day_flow is not None:
+            parsed.append((pd.to_datetime(dt_str), day_flow))
+
+    if not parsed:
+        return out
+
+    parsed.sort(key=lambda x: x[0])
+
+    # หาวันทำการล่าสุด (ข้ามแถววันหยุดเสาร์-อาทิตย์ที่เป็น 0)
+    latest_dt, latest_val = parsed[-1]
+    for dt, val in reversed(parsed[-5:]):
+        if abs(val) > 1e-9:
+            latest_dt, latest_val = dt, val
+            break
+
+    # สะสมย้อนหลัง 7 วันปฏิทิน (ครอบคลุม 5 วันทำการเต็ม)
+    cutoff = latest_dt - pd.Timedelta(days=6)
+    sum_7d = sum(val for dt, val in parsed if cutoff <= dt <= latest_dt)
+
+    out["latest_btc"] = round(float(latest_val), 1)
+    out["sum_7d_btc"] = round(float(sum_7d), 1)
+    out["latest_date"] = latest_dt.strftime("%Y-%m-%d")
+    out["source"] = "BGeometrics Free API"
+    return out
+
+
 def fetch_bgeometrics_metrics() -> Dict[str, Any]:
     """
-    ดึง LTH-SOPR (7D-EMA) และ % Supply in Profit จาก BGeometrics Free API
-    ต้องตั้ง Environment Variable: BGEOMETRICS_TOKEN (สมัครฟรีที่ portal.bgeometrics.com)
+    ดึง LTH-SOPR (7D-EMA), % Supply in Profit และ Spot ETF Net Flow จาก BGeometrics Free API
     """
     token = os.getenv("BGEOMETRICS_TOKEN", "").strip()
-    result = {"lth_sopr_7d": None, "supply_in_profit_pct": None, "source": "Manual / No Token"}
+    result = {
+        "lth_sopr_7d": None,
+        "supply_in_profit_pct": None,
+        "etf_flow": {"latest_btc": None, "sum_7d_btc": None, "latest_date": None, "source": "No Token"},
+        "source": "Manual / No Token",
+    }
     if not token:
         return result
+
+    def get_bg(endpoint: str):
+        url = f"https://api.bgeometrics.com/v1/{endpoint}"
+        r = requests.get(url, params={"token": token}, timeout=TIMEOUT)
+        r.raise_for_status()
+        return r.json()
+
+    try:
+        # 1) LTH-SOPR -> คำนวณ 7D EMA
+        sopr_data = get_bg("lth-sopr")
+        if isinstance(sopr_data, list) and len(sopr_data) >= 7:
+            vals = [v for row in sopr_data[-30:] if (v := _extract_bg_numeric(row)) is not None]
+            if len(vals) >= 7:
+                ema7 = pd.Series(vals).ewm(span=7, adjust=False).mean().iloc[-1]
+                result["lth_sopr_7d"] = round(float(ema7), 4)
+
+        # 2) Supply in Profit / Loss -> คำนวณ %
+        sp_val = _extract_bg_numeric(get_bg("supply-profit/last"))
+        sl_val = _extract_bg_numeric(get_bg("supply-loss/last"))
+        if sp_val is not None and sl_val is not None and (sp_val + sl_val) > 0:
+            result["supply_in_profit_pct"] = round(sp_val / (sp_val + sl_val) * 100.0, 2)
+
+        result["source"] = "BGeometrics Free API"
+    except Exception as e:
+        result["source"] = f"BGeometrics Error ({type(e).__name__})"
+
+    # 3) Spot Bitcoin ETF Net Flow (แยก try/except เพื่อไม่ให้กระทบตัวอื่น)
+    try:
+        etf_rows = get_bg("etf-flow-btc")
+        result["etf_flow"] = _parse_etf_flow_btc(etf_rows)
+    except Exception as e:
+        result["etf_flow"]["source"] = f"ETF Error ({type(e).__name__})"
+
+    return result
 
     def get_bg(endpoint: str):
         url = f"https://api.bgeometrics.com/v1/{endpoint}"
@@ -369,6 +489,7 @@ def main():
         "coverage_weight": coverage_weight,
         "active_metrics": f"{active_cnt}/{total_cnt}",
         "macro": macro,
+        "etf_flow": bg["etf_flow"],
         "floors": {
             "realized_price": realized_price,
             "ma_200w": ma_200w,
