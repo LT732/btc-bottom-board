@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BTC Composite Bottom Checklist</title>
+<style>
+  :root {
+    --bg: #0a0e17;
+    --panel: #111827;
+    --panel-2: #161f32;
+    --border: #1f2b40;
+    --text: #e5edf7;
+    --muted: #8b9bb4;
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+  /* Header & Macro Strip */
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px;
+  }
+  .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.2px; }
+  .brand .sub { font-size: 0.78rem; color: var(--muted); }
+  .macro-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; font-size: 0.8rem; display: flex; gap: 6px; align-items: center;
+  }
+  .pill span.k { color: var(--muted); font-size: 0.74rem; }
+  .btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 8px; font-size: 0.78rem; cursor: pointer; transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--blue); color: #fff; }
+  .btn-danger:hover { border-color: var(--red); color: var(--red); }
+
+  /* Hero Grid */
+  .hero { display: grid; grid-template-columns: 310px 1fr 310px; gap: 16px; }
+  @media (max-width: 1024px) { .hero { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  }
+  .card-title {
+    font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted);
+    margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Gauge */
+  .gauge-box { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .gauge-wrap { position: relative; width: 190px; height: 118px; }
+  .gauge-val {
+    position: absolute; bottom: 4px; left: 0; right: 0; text-align: center;
+  }
+  .gauge-num { font-size: 2.35rem; font-weight: 800; line-height: 1; }
+  .gauge-max { font-size: 0.78rem; color: var(--muted); }
+  .deltas { display: flex; gap: 10px; margin-top: 12px; }
+  .delta-tag {
+    font-size: 0.76rem; padding: 3px 8px; border-radius: 6px;
+    background: var(--panel-2); border: 1px solid var(--border);
+  }
+
+  /* Action Card */
+  .action-badge {
+    display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 0.78rem;
+    font-weight: 700; margin-bottom: 10px;
+  }
+  .action-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; }
+  .action-desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; }
+  .floor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: auto; }
+  .floor-item {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+  }
+  .floor-lbl { font-size: 0.72rem; color: var(--muted); }
+  .floor-px { font-size: 0.92rem; font-weight: 700; margin: 2px 0; }
+  .floor-dist { font-size: 0.76rem; font-weight: 600; }
+
+  /* Pillars */
+  .pillar-list { display: flex; flex-direction: column; gap: 12px; }
+  .pillar-head { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 5px; }
+  .bar-track { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+
+  /* Chart */
+  .chart-wrap { width: 100%; height: 185px; position: relative; }
+  svg.chart { width: 100%; height: 100%; overflow: visible; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th {
+    text-align: left; font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); padding: 10px 10px; border-bottom: 1px solid var(--border);
+  }
+  td { padding: 11px 10px; border-bottom: 1px solid rgba(31, 43, 64, 0.55); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .status-pill {
+    display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 700;
+  }
+  .st-bottom { background: var(--green-soft); color: var(--green); }
+  .st-watch { background: var(--amber-soft); color: var(--amber); }
+  .st-neutral { background: rgba(139, 155, 180, 0.14); color: var(--muted); }
+  .st-missing { background: var(--red-soft); color: var(--red); }
+
+  input.override-in, select.override-in {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 7px; width: 92px; font-size: 0.8rem;
+  }
+  input.override-in:focus, select.override-in:focus { outline: none; border-color: var(--blue); }
+  .src-tag { font-size: 0.72rem; color: var(--muted); }
+  .footer-note { font-size: 0.75rem; color: var(--muted); text-align: right; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand">
+      <h1>BTC Composite Bottom Checklist</h1>
+      <div class="sub">Daily 4-Pillar On-Chain &amp; Market Structure Valuation Board • <span id="syncMeta">Loading...</span></div>
+    </div>
+    <div class="macro-pills">
+      <div class="pill"><span class="k">BTC</span><strong class="mono" id="hdrPrice">-</strong></div>
+      <div class="pill"><span class="k">US10Y</span><strong class="mono" id="hdr10y">-</strong></div>
+      <div class="pill"><span class="k">DXY</span><strong class="mono" id="hdrDxy">-</strong></div>
+      <div class="pill"><span class="k">Coverage</span><strong class="mono" id="hdrCov">-</strong></div>
+      <label class="btn" style="cursor:pointer;">
+        Load JSON <input type="file" id="jsonFile" accept=".json" style="display:none" />
+      </label>
+      <button class="btn btn-danger" id="btnReset">Reset Manual</button>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <!-- Gauge -->
+    <div class="card gauge-box">
+      <div class="card-title" style="width:100%;">
+        <span>Composite Bottom Score</span>
+        <span class="mono" id="dataDate">-</span>
+      </div>
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 200 120" width="190" height="118">
+          <path d="M 20 105 A 80 80 0 0 1 180 105" fill="none" stroke="#1f2b40" stroke-width="16" stroke-linecap="round"/>
+          <path id="gaugeArc" d="M 20 105 A 80 80 0 0 1 180 105" fill="none" stroke="#10b981" stroke-width="16" stroke-linecap="round"
+                stroke-dasharray="251.2" stroke-dashoffset="251.2" style="transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;"/>
+        </svg>
+        <div class="gauge-val">
+          <div class="gauge-num mono" id="scoreBig">0.0</div>
+          <div class="gauge-max">/ 100 pts</div>
+        </div>
+      </div>
+      <div class="deltas mono">
+        <div class="delta-tag">7D: <span id="delta7">-</span></div>
+        <div class="delta-tag">30D: <span id="delta30">-</span></div>
+      </div>
+    </div>
+
+    <!-- Action Plan + Floors -->
+    <div class="card" style="display:flex; flex-direction:column;">
+      <div class="card-title"><span>Execution Plan &amp; Distance to Floors</span><span id="regimeLabel">-</span></div>
+      <div>
+        <span class="action-badge" id="actionBadge">-</span>
+        <div class="action-title" id="actionTitle">-</div>
+        <div class="action-desc" id="actionDesc">-</div>
+      </div>
+      <div class="floor-grid">
+        <div class="floor-item">
+          <div class="floor-lbl">Realized Price</div>
+          <div class="floor-px mono" id="flRp">-</div>
+          <div class="floor-dist mono" id="flRpDist">-</div>
+        </div>
+        <div class="floor-item">
+          <div class="floor-lbl">200-Week MA</div>
+          <div class="floor-px mono" id="fl200w">-</div>
+          <div class="floor-dist mono" id="fl200wDist">-</div>
+        </div>
+        <div class="floor-item">
+          <div class="floor-lbl">200-Day MA</div>
+          <div class="floor-px mono" id="fl200d">-</div>
+          <div class="floor-dist mono" id="fl200dDist">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4-Pillar Breakdown -->
+    <div class="card">
+      <div class="card-title"><span>4-Pillar Weight Breakdown</span><span>Earned / Max</span></div>
+      <div class="pillar-list" id="pillarList"></div>
+    </div>
+  </div>
+
+  <!-- 30D MOMENTUM CHART -->
+  <div class="card">
+    <div class="card-title">
+      <span>30-Day Composite Score Momentum</span>
+      <span class="src-tag">เส้นประ: 36 (Early Value) • 56 (Accumulation) • 76 (Deep Bottom)</span>
+    </div>
+    <div class="chart-wrap" id="chartWrap"></div>
+  </div>
+
+  <!-- 8-METRIC CHECKLIST TABLE -->
+  <div class="card">
+    <div class="card-title">
+      <span>8-Metric Bottom Checklist (พิมพ์ตัวเลขในช่อง Manual เพื่อจำลองหรือเติมค่าที่ยังไม่มี API Token)</span>
+      <span class="src-tag">อัปเดตคะแนนเรียลไทม์</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>เสาหลัก</th>
+            <th>Metric</th>
+            <th>เกณฑ์ Deep Bottom</th>
+            <th>ค่าปัจจุบัน</th>
+            <th>Manual / จำลอง</th>
+            <th>คะแนน</th>
+            <th>สถานะ</th>
+            <th>แหล่งข้อมูล</th>
+          </tr>
+        </thead>
+        <tbody id="metricTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Normalized Scoring: หากบาง Metric ไม่มีข้อมูล ระบบจะปรับฐานคะแนนจากตัวชี้วัดที่ทำงานอยู่ให้เต็ม 100 อัตโนมัติ (แสดงสัดส่วนไว้ที่ช่อง Coverage)
+  </div>
+</div>
+
+<script>
+// Fallback baseline data when opened directly without JSON server
+const FALLBACK_DATA = {
+  updated_at_ict: "Demo Mode (รัน fetch_btc_bottom.py เพื่อดึงค่าจริง)",
+  data_date: "2026-12-30",
+  spot_price: 88500,
+  delta_7d: 4.2,
+  delta_30d: 9.8,
+  macro: { us10y: 4.35, dxy: 104.2 },
+  floors: { realized_price: 43200, ma_200w: 52400, ma_200d: 94100 },
+  metrics: {
+    mvrv_z: { value: 1.65, source: "Demo" },
+    price_rp: { value: 2.05, source: "Demo" },
+    lth_sopr: { value: null, source: "Manual / No Token" },
+    supply_profit: { value: null, source: "Manual / No Token" },
+    puell: { value: 0.88, source: "Demo" },
+    hash_ribbons: { value: "healthy", source: "Demo" },
+    mayer_200w: { value: 0.94, source: "Demo" },
+    deriv: { funding_8h_pct: 0.008, oi_drawdown_pct: 12.5, source: "Demo" }
+  },
+  history_30d: Array.from({ length: 30 }, (_, i) => ({
+    date: `Day ${i + 1}`,
+    price: 92000 - i * 120,
+    score: Math.max(8, Math.min(95, 22 + Math.sin(i / 4) * 8 + i * 0.45))
+  }))
+};
+
+const STORAGE_KEY = "btc_bottom_overrides_v1";
+let rawData = structuredClone(FALLBACK_DATA);
+let overrides = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+// ---- Scoring Math (Mirrors fetch_btc_bottom.py) ----
+function scoreLower(val, b, w, n, maxPts) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
+  val = Number(val);
+  if (val <= b) return +(maxPts).toFixed(2);
+  if (val >= n) return 0;
+  if (val <= w) return +((0.5 + 0.5 * ((w - val) / (w - b))) * maxPts).toFixed(2);
+  return +(0.5 * ((n - val) / (n - w)) * maxPts).toFixed(2);
+}
+
+function scoreHigher(val, b, w, n, maxPts) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
+  val = Number(val);
+  if (val >= b) return +(maxPts).toFixed(2);
+  if (val <= n) return 0;
+  if (val >= w) return +((0.5 + 0.5 * ((val - w) / (b - w))) * maxPts).toFixed(2);
+  return +(0.5 * ((val - n) / (w - n)) * maxPts).toFixed(2);
+}
+
+function scoreHR(state, maxPts = 7.5) {
+  if (state === "recovery_cross") return maxPts;
+  if (state === "capitulating") return +(maxPts * 0.5).toFixed(2);
+  if (state === "healthy") return 0;
+  return null;
+}
+
+function getEffectiveVal(key, fallbackVal) {
+  return overrides[key] !== undefined && overrides[key] !== "" ? overrides[key] : fallbackVal;
+}
+
+function getStatusPill(score, maxPts) {
+  if (score === null) return `<span class="status-pill st-missing">No Data</span>`;
+  const ratio = score / maxPts;
+  if (ratio >= 0.85) return `<span class="status-pill st-bottom">Deep Bottom</span>`;
+  if (ratio >= 0.40) return `<span class="status-pill st-watch">Watch / Value</span>`;
+  return `<span class="status-pill st-neutral">Neutral</span>`;
+}
+
+function getActionRule(score) {
+  if (score >= 76) return {
+    badge: "DEEP BOTTOM ZONE (76–100)", color: "var(--green)", bg: "var(--green-soft)",
+    title: "โซนสะสมไม้ใหญ่ (Inverted Pyramid)",
+    desc: "สัญญาณ Bottom ยืนยันพร้อมกันหลายมิติ เหมาะแก่การทยอยเพิ่มน้ำหนักไม้ใหญ่ โดยแบ่งเวลาเข้าซื้อกระจายช่วง 3–6 เดือนเผื่อภาวะย่ำฐาน"
+  };
+  if (score >= 56) return {
+    badge: "ACCUMULATION ZONE (56–75)", color: "var(--blue)", bg: "var(--blue-soft)",
+    title: "เริ่มทยอยสะสมแบบแบ่งไม้ (Scale-In)",
+    desc: "มูลค่าเริ่มต่ำกว่าค่าเฉลี่ยระยะยาวอย่างมีนัยยะ เริ่มวางไม้ที่ 1–2 และเว้นระยะห่างราคาหรือเวลาสำหรับไม้ถัดไป"
+  };
+  if (score >= 36) return {
+    badge: "EARLY VALUE / WATCHLIST (36–55)", color: "var(--amber)", bg: "var(--amber-soft)",
+    title: "เฝ้าระวังใกล้ชิด / DCA สัดส่วนเล็ก",
+    desc: "ตลาดเริ่มคลายความร้อนแรงแต่ยังไม่เกิดภาวะยอมจำนนชัดเจน เน้น DCA ตามรอบปกติและเก็บเงินสดหลักไว้รอโซนที่ลึกกว่า"
+  };
+  return {
+    badge: "FAIR VALUE / OVERHEATED (0–35)", color: "var(--muted)", bg: "rgba(139,155,180,0.14)",
+    title: "งดไล่ราคา • ถือตามแผนเดิมหรือถือเงินสด",
+    desc: "ยังไม่เข้าเงื่อนไขโซน Bottom เชิงสถิติ โครงสร้างต้นทุนตลาดยังอยู่ในโซนกำไรสูง ความเสี่ยงขาลงระยะสั้นยังเปิดกว้าง"
+  };
+}
+
+function fmtUsd(v) { return v != null ? "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }) : "-"; }
+
+function renderFloor(elPx, elDist, spot, floorPx) {
+  document.getElementById(elPx).textContent = fmtUsd(floorPx);
+  if (!spot || !floorPx) { document.getElementById(elDist).textContent = "-"; return; }
+  const pct = ((spot - floorPx) / floorPx) * 100;
+  const el = document.getElementById(elDist);
+  el.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(1) + "% vs Floor";
+  el.style.color = pct <= 0 ? "var(--green)" : pct <= 15 ? "var(--amber)" : "var(--muted)";
+}
+
+function renderChart(history, currentScore) {
+  const wrap = document.getElementById("chartWrap");
+  if (!history || history.length < 2) { wrap.innerHTML = "<div class='src-tag'>ไม่มีข้อมูลย้อนหลัง</div>"; return; }
+
+  const pts = history.map((d, i) => ({
+    date: d.date,
+    score: i === history.length - 1 ? currentScore : d.score
+  }));
+  const W = 900, H = 165, padL = 32, padR = 14, padT = 12, padB = 24;
+  const x = i => padL + (i / (pts.length - 1)) * (W - padL - padR);
+  const y = v => padT + ((100 - v) / 100) * (H - padT - padB);
+
+  const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(p.score).toFixed(1)}`).join(" ");
+  const areaPath = `${linePath} L ${x(pts.length - 1).toFixed(1)} ${y(0).toFixed(1)} L ${x(0).toFixed(1)} ${y(0).toFixed(1)} Z`;
+
+  const thresholds = [
+    { v: 76, c: "#10b981" },
+    { v: 56, c: "#3b82f6" },
+    { v: 36, c: "#f59e0b" }
+  ];
+
+  const gridSvg = thresholds.map(t => `
+    <line x1="${padL}" y1="${y(t.v)}" x2="${W - padR}" y2="${y(t.v)}" stroke="${t.c}" stroke-opacity="0.35" stroke-dasharray="4 4"/>
+    <text x="4" y="${y(t.v) + 4}" fill="${t.c}" font-size="10" class="mono">${t.v}</text>
+  `).join("");
+
+  const dotsSvg = pts.map((p, i) => `
+    <circle cx="${x(i).toFixed(1)}" cy="${y(p.score).toFixed(1)}" r="3.2" fill="#3b82f6" opacity="${i === pts.length - 1 ? 1 : 0.45}">
+      <title>${p.date}: ${p.score.toFixed(1)} / 100</title>
+    </circle>
+  `).join("");
+
+  wrap.innerHTML = `
+    <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="scoreGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0"/>
+        </linearGradient>
+      </defs>
+      ${gridSvg}
+      <path d="${areaPath}" fill="url(#scoreGrad)"/>
+      <path d="${linePath}" fill="none" stroke="#60a5fa" stroke-width="2.4"/>
+      ${dotsSvg}
+      <text x="${padL}" y="${H - 4}" fill="#8b9bb4" font-size="10" class="mono">${pts[0].date}</text>
+      <text x="${W - padR}" y="${H - 4}" text-anchor="end" fill="#8b9bb4" font-size="10" class="mono">${pts[pts.length - 1].date}</text>
+    </svg>
+  `;
+}
+
+function renderAll() {
+  const m = rawData.metrics;
+  const spot = rawData.spot_price;
+  const ma200w = rawData.floors?.ma_200w;
+
+  // Effective values (API + Local Overrides)
+  const vMvrvZ = getEffectiveVal("mvrv_z", m.mvrv_z.value);
+  const vPriceRp = getEffectiveVal("price_rp", m.price_rp.value);
+  const vLthSopr = getEffectiveVal("lth_sopr", m.lth_sopr.value);
+  const vSupProf = getEffectiveVal("supply_profit", m.supply_profit.value);
+  const vPuell = getEffectiveVal("puell", m.puell.value);
+  const vHr = getEffectiveVal("hash_ribbons", m.hash_ribbons.value);
+  const vMayer = getEffectiveVal("mayer_200w", m.mayer_200w.value);
+  const vFund = getEffectiveVal("deriv_fund", m.deriv.funding_8h_pct);
+  const vOi = getEffectiveVal("deriv_oi", m.deriv.oi_drawdown_pct);
+
+  // Scores
+  const sMvrvZ = scoreLower(vMvrvZ, 0.0, 1.0, 2.0, 20.0);
+  const sPriceRp = scoreLower(vPriceRp, 1.0, 1.15, 1.50, 15.0);
+  const sLthSopr = scoreLower(vLthSopr, 0.98, 1.05, 1.25, 15.0);
+  const sSupProf = scoreLower(vSupProf, 50.0, 60.0, 75.0, 10.0);
+  const sPuell = scoreLower(vPuell, 0.50, 0.70, 1.00, 7.5);
+  const sHr = scoreHR(vHr, 7.5);
+  const sMayer = (spot && ma200w && spot <= ma200w) ? 15.0 : scoreLower(vMayer, 0.70, 0.85, 1.10, 15.0);
+
+  const sf = scoreLower(vFund, 0.0, 0.005, 0.015, 5.0);
+  const so = scoreHigher(vOi, 25.0, 15.0, 5.0, 5.0);
+  const sDeriv = (sf !== null && so !== null) ? +(sf + so).toFixed(2) : (sf !== null ? sf * 2 : so !== null ? so * 2 : null);
+
+  const rows = [
+    { key: "mvrv_z", pillar: "1. Valuation", name: "MVRV Z-Score", rule: "≤ 0.0", val: vMvrvZ, fmt: v => Number(v).toFixed(2), score: sMvrvZ, max: 20, src: m.mvrv_z.source, type: "num" },
+    { key: "price_rp", pillar: "1. Valuation", name: "Price / Realized Price", rule: "≤ 1.00", val: vPriceRp, fmt: v => Number(v).toFixed(2) + "x", score: sPriceRp, max: 15, src: m.price_rp.source, type: "num" },
+    { key: "lth_sopr", pillar: "2. Capitulation", name: "LTH-SOPR (7D-EMA)", rule: "< 1.00", val: vLthSopr, fmt: v => Number(v).toFixed(3), score: sLthSopr, max: 15, src: m.lth_sopr.source, type: "num" },
+    { key: "supply_profit", pillar: "2. Capitulation", name: "% Supply in Profit", rule: "≤ 50%", val: vSupProf, fmt: v => Number(v).toFixed(1) + "%", score: sSupProf, max: 10, src: m.supply_profit.source, type: "num" },
+    { key: "puell", pillar: "3. Miner & Cycle", name: "Puell Multiple", rule: "≤ 0.50", val: vPuell, fmt: v => Number(v).toFixed(2), score: sPuell, max: 7.5, src: m.puell.source, type: "num" },
+    { key: "hash_ribbons", pillar: "3. Miner & Cycle", name: "Hash Ribbons (30/60D)", rule: "Recovery Cross", val: vHr, fmt: v => v, score: sHr, max: 7.5, src: m.hash_ribbons.source, type: "hr" },
+    { key: "mayer_200w", pillar: "4. Market Structure", name: "Mayer Multiple / 200W MA", rule: "≤ 0.70 หรือ ≤ 200W", val: vMayer, fmt: v => Number(v).toFixed(2), score: sMayer, max: 15, src: m.mayer_200w.source, type: "num" },
+    { key: "deriv", pillar: "4. Market Structure", name: "Funding (30D) & OI DD", rule: "Fund ≤ 0% & OI ≥ 25%", val: vFund, fmt: () => `${vFund ?? "-"}% / -${vOi ?? "-"}%`, score: sDeriv, max: 10, src: m.deriv.source, type: "deriv" }
+  ];
+
+  // Composite Score (Normalized)
+  let earned = 0, activeMax = 0, activeCount = 0;
+  rows.forEach(r => {
+    if (r.score !== null) { earned += r.score; activeMax += r.max; activeCount++; }
+  });
+  const composite = activeMax > 0 ? +((earned / activeMax) * 100).toFixed(1) : 0;
+
+  // Header
+  document.getElementById("syncMeta").textContent = rawData.updated_at_ict || "-";
+  document.getElementById("dataDate").textContent = rawData.data_date || "-";
+  document.getElementById("hdrPrice").textContent = fmtUsd(spot);
+  document.getElementById("hdr10y").textContent = rawData.macro?.us10y != null ? rawData.macro.us10y + "%" : "N/A";
+  document.getElementById("hdrDxy").textContent = rawData.macro?.dxy != null ? rawData.macro.dxy : "N/A";
+  document.getElementById("hdrCov").textContent = `${activeCount}/8 (${activeMax}%)`;
+
+  // Gauge
+  const arcLen = 251.2;
+  const arc = document.getElementById("gaugeArc");
+  const rule = getActionRule(composite);
+  arc.style.strokeDashoffset = (arcLen * (1 - composite / 100)).toFixed(1);
+  arc.style.stroke = rule.color;
+  document.getElementById("scoreBig").textContent = composite.toFixed(1);
+  document.getElementById("scoreBig").style.color = rule.color;
+
+  const setDelta = (id, v) => {
+    const el = document.getElementById(id);
+    const val = v ?? 0;
+    el.textContent = (val >= 0 ? "+" : "") + val.toFixed(1);
+    el.style.color = val > 0 ? "var(--green)" : val < 0 ? "var(--red)" : "var(--muted)";
+  };
+  setDelta("delta7", rawData.delta_7d);
+  setDelta("delta30", rawData.delta_30d);
+
+  // Action Plan & Floors
+  const badge = document.getElementById("actionBadge");
+  badge.textContent = rule.badge;
+  badge.style.color = rule.color;
+  badge.style.background = rule.bg;
+  document.getElementById("actionTitle").textContent = rule.title;
+  document.getElementById("actionDesc").textContent = rule.desc;
+  document.getElementById("regimeLabel").textContent = composite >= 56 ? "Value Zone" : "Wait Zone";
+
+  renderFloor("flRp", "flRpDist", spot, rawData.floors?.realized_price);
+  renderFloor("fl200w", "fl200wDist", spot, rawData.floors?.ma_200w);
+  renderFloor("fl200d", "fl200dDist", spot, rawData.floors?.ma_200d);
+
+  // Pillars
+  const pillars = [
+    { name: "1. Valuation (35%)", items: [rows[0], rows[1]], color: "#10b981" },
+    { name: "2. Capitulation (25%)", items: [rows[2], rows[3]], color: "#f59e0b" },
+    { name: "3. Miner & Cycle (15%)", items: [rows[4], rows[5]], color: "#8b5cf6" },
+    { name: "4. Market Structure (25%)", items: [rows[6], rows[7]], color: "#3b82f6" }
+  ];
+  document.getElementById("pillarList").innerHTML = pillars.map(p => {
+    const pEarn = p.items.reduce((a, b) => a + (b.score || 0), 0);
+    const pMax = p.items.reduce((a, b) => a + b.max, 0);
+    const pct = pMax > 0 ? (pEarn / pMax) * 100 : 0;
+    return `
+      <div>
+        <div class="pillar-head">
+          <span>${p.name}</span>
+          <span class="mono">${pEarn.toFixed(1)} / ${pMax}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${p.color};"></div></div>
+      </div>
+    `;
+  }).join("");
+
+  // Table
+  document.getElementById("metricTbody").innerHTML = rows.map(r => {
+    let inputHtml = "";
+    if (r.type === "num") {
+      const ov = overrides[r.key] ?? "";
+      inputHtml = `<input type="number" step="any" class="override-in mono" data-key="${r.key}" placeholder="Override" value="${ov}" />`;
+    } else if (r.type === "hr") {
+      const ov = overrides[r.key] ?? "";
+      inputHtml = `
+        <select class="override-in" data-key="${r.key}">
+          <option value="" ${ov === "" ? "selected" : ""}>Auto</option>
+          <option value="healthy" ${ov === "healthy" ? "selected" : ""}>Healthy</option>
+          <option value="capitulating" ${ov === "capitulating" ? "selected" : ""}>Capitulating</option>
+          <option value="recovery_cross" ${ov === "recovery_cross" ? "selected" : ""}>Recovery Cross</option>
+        </select>`;
+    } else {
+      inputHtml = `
+        <div style="display:flex; gap:4px;">
+          <input type="number" step="0.001" class="override-in mono" style="width:66px;" data-key="deriv_fund" placeholder="Fund%" value="${overrides.deriv_fund ?? ""}" />
+          <input type="number" step="1" class="override-in mono" style="width:62px;" data-key="deriv_oi" placeholder="OI DD%" value="${overrides.deriv_oi ?? ""}" />
+        </div>`;
+    }
+    const displayVal = (r.type === "deriv") ? r.fmt() : (r.val !== null && r.val !== undefined ? r.fmt(r.val) : "—");
+    const isOv = (r.type === "deriv") ? (overrides.deriv_fund || overrides.deriv_oi) : (overrides[r.key] !== undefined && overrides[r.key] !== "");
+    return `
+      <tr>
+        <td style="color:var(--muted); font-size:0.78rem;">${r.pillar}</td>
+        <td><strong>${r.name}</strong></td>
+        <td class="mono" style="color:var(--muted); font-size:0.8rem;">${r.rule}</td>
+        <td class="mono"><strong>${displayVal}</strong></td>
+        <td>${inputHtml}</td>
+        <td class="mono"><strong>${r.score !== null ? r.score.toFixed(1) : "—"}</strong> <span style="color:var(--muted);">/ ${r.max}</span></td>
+        <td>${getStatusPill(r.score, r.max)}</td>
+        <td class="src-tag">${isOv ? "Manual Override" : r.src}</td>
+      </tr>
+    `;
+  }).join("");
+
+  // Bind override events
+  document.querySelectorAll(".override-in").forEach(el => {
+    el.addEventListener("change", e => {
+      const k = e.target.dataset.key;
+      const v = e.target.value.trim();
+      if (v === "") delete overrides[k];
+      else overrides[k] = v;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
+      renderAll();
+    });
+  });
+
+  renderChart(rawData.history_30d, composite);
+}
+
+// Auto-fetch local JSON if served via GitHub Pages / localhost
+async function init() {
+  try {
+    const res = await fetch(`./btc_bottom_data.json?t=${Date.now()}`);
+    if (res.ok) rawData = await res.json();
+  } catch (_) {}
+  renderAll();
+}
+
+document.getElementById("jsonFile").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try { rawData = JSON.parse(ev.target.result); renderAll(); }
+    catch { alert("ไฟล์ JSON ไม่ถูกต้อง"); }
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  overrides = {};
+  localStorage.removeItem(STORAGE_KEY);
+  renderAll();
+});
+
+init();
+</script>
+</body>
+</html>
