@@ -232,7 +232,7 @@ def fetch_bgeometrics_metrics() -> Dict[str, Any]:
         return result
 
     def get_bg(endpoint: str):
-        url = f"https://bitcoin-data.com/v1/{endpoint}"
+        url = f"https://api.bgeometrics.com/v1/{endpoint}"
         r = requests.get(url, params={"token": token}, timeout=TIMEOUT)
         r.raise_for_status()
         return r.json()
