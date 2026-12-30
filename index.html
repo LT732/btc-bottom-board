@@ -561,12 +561,55 @@ function renderAll() {
   renderChart(rawData.history_30d, composite);
 }
 
-// Auto-fetch local JSON if served via GitHub Pages / localhost
+async function fetchLiveBtcPrice() {
+  const sources = [
+    {
+      name: "Binance",
+      url: "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT",
+      parse: d => parseFloat(d.price)
+    },
+    {
+      name: "Coinbase",
+      url: "https://api.coinbase.com/v2/prices/BTC-USD/spot",
+      parse: d => parseFloat(d.data?.amount)
+    },
+    {
+      name: "OKX",
+      url: "https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT",
+      parse: d => parseFloat(d.data?.[0]?.last)
+    }
+  ];
+  for (const s of sources) {
+    try {
+      const r = await fetch(s.url);
+      if (!r.ok) continue;
+      const price = s.parse(await r.json());
+      if (price && !Number.isNaN(price)) return { price, source: s.name };
+    } catch (_) {}
+  }
+  return null;
+}
+
+// Auto-fetch local JSON + Live BTC Spot Price
 async function init() {
   try {
     const res = await fetch(`./btc_bottom_data.json?t=${Date.now()}`);
     if (res.ok) rawData = await res.json();
   } catch (_) {}
+
+  const live = await fetchLiveBtcPrice();
+  if (live) {
+    rawData.spot_price = live.price;
+    rawData.updated_at_ict = `${rawData.updated_at_ict} • Live BTC (${live.source})`;
+    if (rawData.floors?.realized_price) {
+      rawData.metrics.price_rp.value = +(live.price / rawData.floors.realized_price).toFixed(3);
+      rawData.metrics.price_rp.source = `Live (${live.source}) / CoinMetrics`;
+    }
+    if (rawData.floors?.ma_200d) {
+      rawData.metrics.mayer_200w.value = +(live.price / rawData.floors.ma_200d).toFixed(3);
+      rawData.metrics.mayer_200w.source = `Live (${live.source}) / CoinMetrics`;
+    }
+  }
   renderAll();
 }
 
