@@ -1,5 +1,5 @@
 {
-  "updated_at_ict": "2026-12-31 05:36 ICT",
+  "updated_at_ict": "2026-12-31 06:36 ICT",
   "data_date": "2026-12-29",
   "spot_price": 48051.74,
   "composite_score": 86.6,
@@ -9,7 +9,13 @@
   "active_metrics": "8/8",
   "macro": {
     "us10y": 5.06,
-    "dxy": 106.95
+    "dxy": 106.98
+  },
+  "etf_flow": {
+    "latest_btc": 4471.2,
+    "sum_7d_btc": 4785.5,
+    "latest_date": "2026-12-28",
+    "source": "BGeometrics Free API"
   },
   "floors": {
     "realized_price": 49303.42,
@@ -47,7 +53,7 @@
     },
     "deriv": {
       "funding_8h_pct": 0.0022,
-      "oi_drawdown_pct": 25.6,
+      "oi_drawdown_pct": 25.05,
       "source": "OKX Public API (Fallback)"
     }
   },
