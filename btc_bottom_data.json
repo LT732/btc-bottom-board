@@ -1,15 +1,15 @@
 {
-  "updated_at_ict": "2026-12-31 06:36 ICT",
-  "data_date": "2026-12-29",
-  "spot_price": 48051.74,
-  "composite_score": 86.6,
-  "delta_7d": -4.2,
+  "updated_at_ict": "2026-12-31 17:15 ICT",
+  "data_date": "2026-12-30",
+  "spot_price": 49853.65,
+  "composite_score": 85.1,
+  "delta_7d": -8.2,
   "delta_30d": 11.3,
   "coverage_weight": 100.0,
   "active_metrics": "8/8",
   "macro": {
     "us10y": 5.06,
-    "dxy": 106.98
+    "dxy": 106.95
   },
   "etf_flow": {
     "latest_btc": 4471.2,
@@ -18,29 +18,29 @@
     "source": "BGeometrics Free API"
   },
   "floors": {
-    "realized_price": 49303.42,
-    "ma_200w": 68865.71,
-    "ma_200d": 68166.24
+    "realized_price": 49294.58,
+    "ma_200w": 68884.45,
+    "ma_200d": 68093.39
   },
   "metrics": {
     "mvrv_z": {
-      "value": -0.04,
+      "value": 0.018,
       "source": "CoinMetrics"
     },
     "price_rp": {
-      "value": 0.975,
+      "value": 1.011,
       "source": "CoinMetrics"
     },
     "lth_sopr": {
-      "value": 1.0228,
+      "value": 0.922,
       "source": "BGeometrics Free API"
     },
     "supply_profit": {
-      "value": 51.28,
+      "value": 55.42,
       "source": "BGeometrics Free API"
     },
     "puell": {
-      "value": 0.677,
+      "value": 0.767,
       "source": "CoinMetrics"
     },
     "hash_ribbons": {
@@ -48,21 +48,16 @@
       "source": "CoinMetrics"
     },
     "mayer_200w": {
-      "value": 0.705,
+      "value": 0.732,
       "source": "CoinMetrics"
     },
     "deriv": {
-      "funding_8h_pct": 0.0022,
-      "oi_drawdown_pct": 25.05,
+      "funding_8h_pct": 0.0023,
+      "oi_drawdown_pct": 17.09,
       "source": "OKX Public API (Fallback)"
     }
   },
   "history_30d": [
-    {
-      "date": "2026-11-30",
-      "price": 59584.0,
-      "score": 75.3
-    },
     {
       "date": "2026-12-01",
       "price": 59597.0,
@@ -206,7 +201,12 @@
     {
       "date": "2026-12-29",
       "price": 48052.0,
-      "score": 86.6
+      "score": 89.1
+    },
+    {
+      "date": "2026-12-30",
+      "price": 49854.0,
+      "score": 85.1
     }
   ]
 }
